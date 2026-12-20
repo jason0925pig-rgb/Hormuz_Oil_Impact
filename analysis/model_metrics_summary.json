@@ -1,0 +1,107 @@
+{
+  "dataset_days": 705,
+  "date_range": [
+    "2025-01-01",
+    "2026-12-06"
+  ],
+  "hifleet_portwatch_overlap_days": 328,
+  "hifleet_portwatch_corr": 0.9389,
+  "hifleet_outbound_share": 0.5164,
+  "ccf_summary": {
+    "Dubai": {
+      "lag0": -0.2783,
+      "min_lag": 4,
+      "min_val": -0.3339
+    },
+    "Brent": {
+      "lag0": -0.1837,
+      "min_lag": 2,
+      "min_val": -0.1917
+    },
+    "WTI": {
+      "lag0": -0.2257,
+      "min_lag": 2,
+      "min_val": -0.2458
+    },
+    "Dubai_WTI": {
+      "lag0": -0.0757,
+      "min_lag": 6,
+      "min_val": -0.1667
+    }
+  },
+  "ode_baseline": {
+    "rmse": 10.599,
+    "mae": 8.242,
+    "r2": 0.6556,
+    "params": [
+      0.319,
+      0.3,
+      0.5,
+      16.3865,
+      13.2422,
+      0.5,
+      65.7628
+    ]
+  },
+  "dde_best": {
+    "tau_ship": 3,
+    "tau_fb": 21,
+    "rmse": 10.182,
+    "mae": 8.099,
+    "r2": 0.6822,
+    "params": [
+      0.2714,
+      0.3,
+      0.5,
+      13.5991,
+      10.7029,
+      0.2746,
+      65.8725
+    ]
+  },
+  "montecarlo": {
+    "n_mc": 500,
+    "sigma_pre_ou": 6.8443,
+    "sigma_crisis_ou": 11.0725,
+    "coverage_95_pct": 97.305,
+    "resid_mean": -0.0051,
+    "resid_std": 10.1816
+  },
+  "sensitivity_ranked": [
+    [
+      "$P_{\\mathrm{eq}}$ (Equilibrium Price)",
+      9.176,
+      9.168
+    ],
+    [
+      "$\\kappa$ (Mean Reversion Speed)",
+      1.221,
+      0.455
+    ],
+    [
+      "$\\lambda_I$ (Inventory Damping)",
+      0.614,
+      0.169
+    ],
+    [
+      "$\\gamma_B$ (BDTI Freight Shock)",
+      0.364,
+      0.364
+    ],
+    [
+      "$\\beta$ (Inventory Shortage Elasticity)",
+      0.318,
+      0.317
+    ],
+    [
+      "$k_{\\mathrm{in}}$ (Hormuz Inflow Gain)",
+      0.318,
+      0.317
+    ],
+    [
+      "$\\alpha_{\\mathrm{fb}}$ (Delayed Feedback)",
+      0.223,
+      0.213
+    ]
+  ]
+}

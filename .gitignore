@@ -1,0 +1,17 @@
+# Python cache & environment
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.zip
+
+# Non-code course docs, slides & Overleaf drafts (exclude from GitHub code repo)
+COMP0212*.pdf
+presentation/
+report_overleaf/
