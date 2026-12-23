@@ -51,6 +51,7 @@ def main():
 
     # Load calibrated DDE parameters from model_metrics_summary.json
     metrics = json.loads((core.OUT_DIR / "model_metrics_summary.json").read_text(encoding="utf-8"))
+    # Use the saved calibration rather than fitting the delay model again.
     p_dde = np.array(metrics["dde_best"]["params"], dtype=float)
     best_tau_fb = int(metrics["dde_best"]["tau_fb"])
 
@@ -79,6 +80,7 @@ def main():
             ais_noise_std=0.05,
             rng=rng,
         )
+    # The band is pointwise across the 500 paths, not a simultaneous path interval.
     q025, q975 = np.percentile(mc_paths, [2.5, 97.5], axis=0)
     mc_mean = mc_paths.mean(axis=0)
 
@@ -169,6 +171,7 @@ def main():
     ax2.plot(z.index, z["P_dde"], color="#1B365D", lw=2.3, ls="--", label="DDE Model Prediction (with Shipping & Feedback Delay)")
     ax2.plot(z.index, z["Dubai"], color="#C0392B", lw=2.4, marker="o", markersize=3.8, label="Observed Dubai Crude Price (with Daily Market Noise)")
 
+    # These markers are dates in the observed series, not fitted delay parameters.
     t_drop = pd.Timestamp("2026-03-02")
     t_peak = pd.Timestamp("2026-03-19")
     ax2.axvline(t_drop, color="#1B365D", ls="--", lw=1.6)

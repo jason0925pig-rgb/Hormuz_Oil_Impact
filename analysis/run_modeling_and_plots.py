@@ -111,8 +111,9 @@ def load_aligned_data():
     df["Brent"] = brent
     df["WTI"] = wti
 
-    # Preserve raw un-filled overlap for exact cross-validation stats
+    # Compare the two shipping sources only on days with actual overlapping records.
     overlap = df[["hf_tanker", "n_tanker", "hf_outbound"]].dropna()
+    # The model uses a daily calendar, so carry values across missing days.
     df_clean = df.copy()
     for col in ["n_tanker", "cap_dwt", "cap_mdwt", "BDTI", "Dubai", "Brent", "WTI"]:
         df_clean[col] = df_clean[col].ffill().bfill()
@@ -133,7 +134,9 @@ def build_inputs(df: pd.DataFrame):
     bdti_base = float(pre["BDTI"].mean())
     p_base = float(pre["Dubai"].mean())
 
+    # Normalise the trailing seven-day capacity proxy to the 2025 mean.
     u = (df["cap_dwt"].rolling(7, min_periods=1).mean() / cap_base).values
+    # Freight pressure enters only when BDTI is above its reference level.
     s_bdti = np.maximum(0.0, np.log(df["BDTI"].values / bdti_base))
     p_obs = df["Dubai"].values
     return u, s_bdti, p_obs, cap_base, bdti_base, p_base
@@ -173,6 +176,7 @@ def simulate_dde(params, u, s_bdti, p0, tau_ship: int, tau_fb: int,
         p_idx = t - eff_tau_fb
         p_del = P[p_idx] if p_idx >= 0 else p_eq
 
+        # Evaluate both increments using the old states, not the newly updated inventory.
         dI = k_in * (u_del - 1.0) - lam_I * I[t]
         dP_det = (
             kappa * (p_eq - P[t])
@@ -183,6 +187,7 @@ def simulate_dde(params, u, s_bdti, p0, tau_ship: int, tau_fb: int,
         sig_t = float(sigma_arr[t])
         stoch = (sig_t * rng.normal(0.0, 1.0)) if (sig_t > 0.0 and rng is not None) else 0.0
         I[t + 1] = I[t] + dI
+        # Keep the existing numerical price floor, including stochastic runs.
         P[t + 1] = max(25.0, P[t] + dP_det + stoch)
     return I, P
 
@@ -199,6 +204,7 @@ def fit_model(u, s_bdti, p_obs, p_base, tau_ship: int, tau_fb: int):
     x0 = np.array([0.15, 0.12, 0.15, 6.0, 4.0, 0.15, p_base])
     lb = [0.005, 0.005, 0.005, 0.0, 0.0, 0.0, 55.0]
     ub = [0.5, 0.3, 0.5, 30.0, 20.0, 0.5, 80.0]
+    # Fit against historical Dubai prices; these residuals are not held-out errors.
     res = least_squares(
         lambda p: simulate_dde(p, u, s_bdti, p_obs[0], tau_ship, tau_fb)[1] - p_obs,
         x0,
@@ -381,6 +387,7 @@ def plot_fig3_dde_vs_ode(df, u, s_bdti, p_obs, p_base):
     # Fit Memoryless ODE (tau_ship=0, tau_fb=0) vs Calibrated DDE (tau_ship=3, tau_fb_best)
     p_ode, I_ode, P_ode, rmse_ode, mae_ode, r2_ode, _ = fit_model(u, s_bdti, p_obs, p_base, tau_ship=0, tau_fb=0)
 
+    # Fix shipping delay at three days; refit separately for each feedback delay.
     sweep = []
     for tau_fb in range(0, 36):
         params, I_sim, P_sim, rmse, mae, r2, err = fit_model(u, s_bdti, p_obs, p_base, tau_ship=3, tau_fb=tau_fb)
@@ -472,6 +479,7 @@ def plot_fig4_montecarlo(df, u, s_bdti, p_obs, best_tau_fb, p_dde, err_dde, P_dd
     sig_cri = float(np.std(err_dde[crisis_mask])) * ou_factor
     sigma_schedule = np.where(crisis_mask, sig_cri, sig_pre)
 
+    # A fixed seed makes the random draws repeatable with the same environment.
     rng = np.random.default_rng(202612)
     N_mc = 500
     T = len(u)
@@ -493,6 +501,7 @@ def plot_fig4_montecarlo(df, u, s_bdti, p_obs, best_tau_fb, p_dde, err_dde, P_dd
         mc_paths[i, :] = P_mc
 
     mc_mean = mc_paths.mean(axis=0)
+    # Quantiles are across simulated paths separately for each calendar day.
     q025, q25, q75, q975 = np.percentile(mc_paths, [2.5, 25, 75, 97.5], axis=0)
     coverage_95 = float(np.mean((p_obs >= q025) & (p_obs <= q975)) * 100.0)
 
@@ -570,6 +579,7 @@ def plot_fig5_sensitivity(u, s_bdti, p_obs, sweep, best_tau_fb, p_dde):
     ]
     _, _, _, base_rmse, _, _ = (None, None, None, *eval_metrics(p_obs, simulate_dde(p_dde, u, s_bdti, p_obs[0], 3, best_tau_fb)[1])[:3])
 
+    # Change one fitted parameter at a time without refitting the others.
     sens_records = []
     for idx_p, (_, label) in enumerate(names):
         p_minus = p_dde.copy()
